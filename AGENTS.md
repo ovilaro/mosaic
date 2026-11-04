@@ -103,10 +103,10 @@ All persisted types are registered in one place — `lib/hive/hive_adapters.dart
 ### Open Library
 - **Search:** `openlibrary.org/search.json`
 - **Work details:** `openlibrary.org/works/$olid.json`
-- **Edition details:** `openlibrary.org/books/$olid.json` (current bug: uses `/works/`)
+- **Edition details:** `openlibrary.org/books/$olid.json`
 - **Required header:** `User-Agent` (loaded from `.env`)
 - **Rate limiting:** 250ms enforced in `OpenLibraryService`.
-- **`fields` param:** a **Search API-only** feature — honored on `search.json`, but `/works/$olid.json` returns the full record regardless (spot-checked 2026-09-20; author to confirm). `getWorkDetails` sends `fields=description,exerpts`, which therefore has no filtering effect.
+- **`fields` param:** a **Search API-only** feature — honored on `search.json`, but `/works/$olid.json` returns the full record regardless (spot-checked 2026-09-20; author to confirm). `getWorkDetails` sends `fields=description,excerpts`, which therefore has no filtering effect.
 
 ### Image URL Construction
 - **IGDB Covers:** Raw URL is protocol-relative (`//...`). Prefixed with `https:` and `thumb` is replaced by `thumb_2x` (list) or `cover_big_2x` (detail).
@@ -229,10 +229,6 @@ All persisted types are registered in one place — `lib/hive/hive_adapters.dart
 ## Critical Issues to Address
 
 ### Bugs (Verified 2026-09-19)
-- **Inverted filter logic** in `MosaicData.isAnyFilterEnabled()` (`lib/provider/mosaic_data.dart:237`) - Returns `true` when a filter is disabled. Should be: `if (getFilterEnabled(category, filterRange)) return true;`
-- **Open Library Edition URL** (`lib/services/open_library_service.dart:117`) - `getEditionDetails()` uses `/works/` but should use `/books/` for the editions API
-- **API field typo (latent)** (`lib/services/open_library_service.dart:85`) - `exerpts` should be `excerpts`. Currently **inert** (to confirm): the `/works/$olid.json` endpoint appears to ignore the `fields` param (see API Integration), so it is not filtering excerpts out. It only becomes a real bug if Open Library starts honoring `fields` there, which would silently drop `excerpts`. Excerpts are also uncommon in work records, so their absence is usually just missing source data.
-- **Stream subscription leak** in `lib/services/database.dart:19` - `.listen()` result is not stored for disposal
 - **Missing error handling** - Search network calls are now guarded (2026-09-19), but the remaining async operations still lack try-catch, especially `updateDetailInfoIfNeeded()`
 
 ### Code Quality (Unfixed)
@@ -256,7 +252,7 @@ All persisted types are registered in one place — `lib/hive/hive_adapters.dart
 
 ### Priority Areas
 - **`LazyIndexedStack`** - Verify lazy build (only visible index built), cache persistence, and length-change adaptation.
-- **`MosaicData`** - Filter logic (`isAnyFilterEnabled`), `getItemsWithStatus` sorting, theme preference syncing.
+- **`MosaicData`** - Filter logic (`isFilteringActive`), `getItemsWithStatus` sorting, theme preference syncing.
 - **`IgdbAuthResult`** - Token validity boundary checks (expired vs. valid).
 - **`Item` computed getters** - `name`, `coverBig`, `thumb` with both game and book payloads.
 - **`Preferences`** - Round-trip serialization/deserialization for enums (`ItemOrder`, `AppThemePreference`).
@@ -388,6 +384,16 @@ assets:
 
 ### Current Changes Review
 - **LazyIndexedStack const requirement** - Children MUST be const widgets for proper caching (documented in class dartdoc).
+
+### Uncommitted Cleanup (2026-11-04) — ⚠️ NOT TESTED
+
+> **None of these changes have been tested at all.** No analyzer run, build, or runtime verification has been performed. The author will test on a later date — treat everything in this section as unverified until then.
+
+- **Open Library edition endpoint** - `getEditionDetails()` (`lib/services/open_library_service.dart`) now requests `/books/$olid.json` instead of `/works/$olid.json`.
+- **Open Library `fields` typo** - `exerpts` corrected to `excerpts` in `getWorkDetails()`.
+- **Stream subscription leak** - `Database` (`lib/services/database.dart`) now stores its `itemsBox.watch()` subscription and exposes `dispose()` to cancel it and close the box. `MainApp.dispose()` (`lib/main.dart`) calls it so hot restart and widget tests do not leak the subscription.
+- **Filter helper rename** - `MosaicData.isAnyFilterEnabled()` renamed to `isFilteringActive()` (`lib/provider/mosaic_data.dart`) with a doc comment, and both call sites (`lib/screens/search.dart`, `lib/screens/waterfall_items.dart`) updated. The rename matches the actual meaning (true when at least one category is disabled, i.e. actively filtering). The former "inverted filter logic" bug entry was a false positive — the original logic was correct for the UI intent (filter icon highlights only while filtering); only the name/comment were misleading.
+- **Dependency bump** - `google_fonts` `^8.2.1` → `^9.0.0` in `pubspec.yaml`, with transitive bumps in `pubspec.lock`. No app code changes were required.
 
 ### Resolved Issues
 - ✅ **LazyIndexedStack documentation** - Added comprehensive class and member documentation with prominent const requirement warning.

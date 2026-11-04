@@ -82,7 +82,7 @@ class OpenLibraryService {
       }
     }
 
-    var params = {'fields': 'description,exerpts'};
+    var params = {'fields': 'description,excerpts'};
 
     Uri url = Uri.https("openlibrary.org", "/works/$olid.json", params);
 
@@ -114,7 +114,7 @@ class OpenLibraryService {
 
     var params = {'fields': 'contributions'};
 
-    Uri url = Uri.https("openlibrary.org", "/works/$olid.json", params);
+    Uri url = Uri.https("openlibrary.org", "/books/$olid.json", params);
 
     _latestRequest = DateTime.timestamp();
     final response = await _get(url, "edition");

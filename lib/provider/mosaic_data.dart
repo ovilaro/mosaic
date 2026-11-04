@@ -234,7 +234,9 @@ class MosaicData extends ChangeNotifier {
     return result;
   }
 
-  bool isAnyFilterEnabled(FilterRange filterRange) {
+  /// True when at least one category is disabled for [filterRange], meaning
+  /// the list/search is actively filtering. Used to highlight the filter icon.
+  bool isFilteringActive(FilterRange filterRange) {
     for (var category in ItemCategory.values) {
       if (!getFilterEnabled(category, filterRange)) return true;
     }

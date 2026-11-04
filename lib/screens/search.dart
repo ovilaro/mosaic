@@ -59,7 +59,7 @@ class _SearchState extends State<Search> {
                 },
                 icon: Icon(
                   Icons.filter_alt,
-                  color: mosaicData.isAnyFilterEnabled(FilterRange.search)
+                  color: mosaicData.isFilteringActive(FilterRange.search)
                       ? AppStyles.blue
                       : AppStyles.darkGrey,
                 ),

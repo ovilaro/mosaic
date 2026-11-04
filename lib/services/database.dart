@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:mosaic/hive/hive_registrar.g.dart';
 import 'package:mosaic/models/item.dart';
@@ -12,6 +14,7 @@ class Database {
 
   bool _initialized = false;
   late Box<Item> itemsBox;
+  final List<StreamSubscription> _subscriptions = [];
 
   Future<void> init(Function(void event) watcher) async {
     if (_initialized) return;
@@ -20,9 +23,20 @@ class Database {
     Hive.registerAdapters();
 
     itemsBox = await Hive.openBox<Item>(_boxName);
-    itemsBox.watch().listen((_) => watcher(null));
+    _subscriptions.add(itemsBox.watch().listen((_) => watcher(null)));
 
     _initialized = true;
+  }
+
+  Future<void> dispose() async {
+    for (final sub in _subscriptions) {
+      await sub.cancel();
+    }
+    _subscriptions.clear();
+    if (_initialized) {
+      await itemsBox.close();
+      _initialized = false;
+    }
   }
 
   Future<void> write(Item item) async {

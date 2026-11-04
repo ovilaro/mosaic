@@ -102,7 +102,7 @@ class _WaterfallItemsState extends State<WaterfallItems> {
           },
           icon: Icon(
             Icons.filter_alt,
-            color: mosaicData.isAnyFilterEnabled(FilterRange.list)
+            color: mosaicData.isFilteringActive(FilterRange.list)
                 ? AppStyles.blue
                 : AppStyles.darkGrey,
           ),

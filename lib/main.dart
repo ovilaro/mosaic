@@ -3,6 +3,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:mosaic/api_keys.dart';
 import 'package:mosaic/provider/mosaic_data.dart';
 import 'package:mosaic/screens/splash.dart';
+import 'package:mosaic/services/database.dart';
 import 'package:mosaic/styles/app_styles.dart';
 import 'package:provider/provider.dart';
 
@@ -50,6 +51,9 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    // Fire-and-forget: close the Hive box and cancel its watch subscription so
+    // hot restart / widget tests don't leak the stream subscription.
+    Database.instance.dispose();
     super.dispose();
   }
 
