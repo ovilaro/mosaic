@@ -12,15 +12,29 @@ class Database {
 
   static const String _boxName = 'items';
 
+  /// `Item`'s Hive typeId (see `hive_adapters.g.yaml`). Used as a cheap probe
+  /// to know whether the generated adapters are already registered.
+  static const int _itemTypeId = 0;
+
   bool _initialized = false;
   late Box<Item> itemsBox;
   final List<StreamSubscription> _subscriptions = [];
 
-  Future<void> init(Function(void event) watcher) async {
+  /// Opens the items box. Pass [hivePath] in tests to bypass
+  /// `Hive.initFlutter()` (which depends on `path_provider`).
+  Future<void> init(Function(void event) watcher, {String? hivePath}) async {
     if (_initialized) return;
 
-    await Hive.initFlutter();
-    Hive.registerAdapters();
+    if (hivePath != null) {
+      Hive.init(hivePath);
+    } else {
+      await Hive.initFlutter();
+    }
+    // Adapters are registered once per isolate; registering them again throws.
+    // The guard keeps init() usable after dispose() (widget tests, restarts).
+    if (!Hive.isAdapterRegistered(_itemTypeId)) {
+      Hive.registerAdapters();
+    }
 
     itemsBox = await Hive.openBox<Item>(_boxName);
     _subscriptions.add(itemsBox.watch().listen((_) => watcher(null)));
@@ -28,7 +42,11 @@ class Database {
     _initialized = true;
   }
 
+  /// Cancels the watch subscription and closes the box. Safe to call more than
+  /// once and on a database that was never initialized.
   Future<void> dispose() async {
+    if (!_initialized && _subscriptions.isEmpty) return;
+
     for (final sub in _subscriptions) {
       await sub.cancel();
     }

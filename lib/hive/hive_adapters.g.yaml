@@ -253,7 +253,7 @@ types:
         index: 2
   OpenLibraryEdition:
     typeId: 17
-    nextIndex: 25
+    nextIndex: 26
     fields:
       type:
         index: 0
@@ -305,6 +305,8 @@ types:
         index: 23
       lastModified:
         index: 24
+      contributions:
+        index: 25
   OpenLibraryEditionType:
     typeId: 18
     nextIndex: 1

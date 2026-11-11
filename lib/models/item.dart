@@ -244,8 +244,19 @@ class Item {
 
     if (openLibraryWork != null) {
       if (openLibraryWork!.excerpts != null) {
+        final counts = <String, int>{};
         for (var e in openLibraryWork!.excerpts!) {
-          map[e.comment ?? "Excerpt"] = e.excerpt!;
+          final text = e.excerpt;
+          if (text == null || text.trim().isEmpty) continue;
+
+          final comment = e.comment?.trim();
+          final base = (comment == null || comment.isEmpty)
+              ? "Excerpt"
+              : comment;
+          final n = (counts[base] ?? 0) + 1;
+          counts[base] = n;
+
+          map[n == 1 ? base : "$base $n"] = text;
         }
       }
       if (openLibraryWork!.firstSentence != null) {
@@ -344,6 +355,10 @@ class Item {
       }
       if (openLibraryEdition!.physicalFormat != null) {
         map["Format"] = openLibraryEdition!.physicalFormat!;
+      }
+      if (openLibraryEdition!.contributions != null &&
+          openLibraryEdition!.contributions!.isNotEmpty) {
+        map["Contributors"] = openLibraryEdition!.contributions!.join(", ");
       }
     }
 

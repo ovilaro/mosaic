@@ -9,8 +9,12 @@ import 'package:mosaic/services/preferences.dart';
 import 'package:mosaic/styles/app_styles.dart';
 
 class MosaicData extends ChangeNotifier {
-  final IgdbService _igdbService = IgdbService();
-  final OpenLibraryService _openLibraryService = OpenLibraryService();
+  MosaicData({IgdbService? igdbService, OpenLibraryService? openLibraryService})
+    : _igdbService = igdbService ?? IgdbService(),
+      _openLibraryService = openLibraryService ?? OpenLibraryService();
+
+  final IgdbService _igdbService;
+  final OpenLibraryService _openLibraryService;
 
   List<Item> searchResults = [];
   List<Item> allItems = [];
@@ -159,32 +163,43 @@ class MosaicData extends ChangeNotifier {
   }
 
   Future<void> updateDetailInfoIfNeeded(Item item) async {
-    if (item.needsDetailRequest) {
-      switch (item.itemCategory) {
-        case ItemCategory.book:
-          if (item.openLibraryBook != null) {
-            var workOlid = item.openLibraryBook!.key!.replaceAll("/works/", "");
-            var workDetails = await _openLibraryService.getWorkDetails(
-              workOlid,
-            );
-            item.openLibraryWork = workDetails;
+    if (!item.needsDetailRequest) return;
+    if (item.itemCategory != ItemCategory.book) return;
 
-            var edition = item.openLibraryBook!.editions?.docs?.firstOrNull;
-            if (edition != null) {
-              var editionOlid = edition.key!.replaceAll("/books/", "");
-              var editionDetails = await _openLibraryService.getEditionDetails(
-                editionOlid,
-              );
-              item.openLibraryEdition = editionDetails;
-            }
+    final book = item.openLibraryBook;
+    final workKey = book?.key;
+
+    try {
+      if (workKey != null) {
+        var workOlid = workKey.replaceAll("/works/", "");
+        var workDetails = await _openLibraryService.getWorkDetails(workOlid);
+        if (workDetails != null) {
+          item.openLibraryWork = workDetails;
+        }
+
+        var editionKey = book?.editions?.docs?.firstOrNull?.key;
+        if (editionKey != null) {
+          var editionOlid = editionKey.replaceAll("/books/", "");
+          var editionDetails = await _openLibraryService.getEditionDetails(
+            editionOlid,
+          );
+          if (editionDetails != null) {
+            item.openLibraryEdition = editionDetails;
           }
-
-          item.needsDetailRequest = false;
-          await addOrUpdateItem(item);
-          notifyListeners();
-          return;
-        default:
+        }
       }
+    } catch (e) {
+      debugPrint("[Detail] Failed to load details for ${item.apiId}: $e");
+    }
+
+    // One attempt per item: ItemDetail calls this from build(), so leaving the
+    // flag set after a failure would retry on every rebuild. There is no retry
+    // UI yet.
+    item.needsDetailRequest = false;
+    try {
+      await addOrUpdateItem(item);
+    } catch (e) {
+      debugPrint("[Detail] Failed to persist details for ${item.apiId}: $e");
     }
   }
 

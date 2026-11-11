@@ -29,7 +29,7 @@ APIs (IGDB / Open Library)
     → MosaicData ChangeNotifier
       → UI via context.watch<MosaicData>() or Consumer<MosaicData>
 ```
-`Database` and `Preferences` are singletons using the `_internal()` pattern. `IgdbService` and `OpenLibraryService` are regular classes instantiated directly in `MosaicData`. `MosaicData` is the single source of truth for UI state.
+`Database` and `Preferences` are singletons using the `_internal()` pattern. `IgdbService` and `OpenLibraryService` are regular classes created by `MosaicData`, which accepts optional instances (`MosaicData(igdbService:, openLibraryService:)`) so tests can inject fakes. `MosaicData` is the single source of truth for UI state.
 
 ---
 
@@ -60,7 +60,7 @@ These re-traverse nested objects on **every access**:
 - `thumb` — IGDB `thumb_2x` or Open Library `-S.jpg` cover URL
 - `coverBig` — IGDB `cover_big_2x` or Open Library `-L.jpg` cover URL
 - `summary` — IGDB summary or Open Library description
-- `storyInfo` / `itemInfo` — Maps of metadata for the detail screen
+- `storyInfo` / `itemInfo` — Maps of metadata for the detail screen. `storyInfo` skips excerpts with no text, labels missing comments as `Excerpt`, and appends ` 2`, ` 3`… when the same comment repeats (e.g. `first sentence 2`).
 
 ### Static Helper Methods
 Static methods on `Item` used by widgets that render the collection and detail screens (located in `lib/models/item.dart`):
@@ -105,8 +105,9 @@ All persisted types are registered in one place — `lib/hive/hive_adapters.dart
 - **Work details:** `openlibrary.org/works/$olid.json`
 - **Edition details:** `openlibrary.org/books/$olid.json`
 - **Required header:** `User-Agent` (loaded from `.env`)
-- **Rate limiting:** 250ms enforced in `OpenLibraryService`.
-- **`fields` param:** a **Search API-only** feature — honored on `search.json`, but `/works/$olid.json` returns the full record regardless (spot-checked 2026-09-20; author to confirm). `getWorkDetails` sends `fields=description,excerpts`, which therefore has no filtering effect.
+- **Rate limiting:** 250ms enforced in `OpenLibraryService` by **waiting** (`_waitForRateLimit()`), not by dropping requests. The previous "return null if too soon" behaviour silently skipped the edition request when it followed the work request immediately.
+- **`fields` param:** a **Search API-only** feature. `/works/$olid.json` and `/books/$olid.json` ignore it and return the full record (verified 2026-11-11 with curl). Detail requests therefore send no `fields` param — sending a partial list is a latent trap if Open Library ever starts honouring it.
+- **Edition `contributions`:** `/books` returns `contributions` as a `List<String>` (e.g. `"Tony Ross (Illustrator)"`). This is **not** the same key as `contributors` (objects with `role`/`name`), which the older model reads and which Open Library effectively does not populate. `OpenLibraryEdition.contributions` (index 25) holds the former and is rendered as `"Contributors"` in `Item.itemInfo`.
 
 ### Image URL Construction
 - **IGDB Covers:** Raw URL is protocol-relative (`//...`). Prefixed with `https:` and `thumb` is replaced by `thumb_2x` (list) or `cover_big_2x` (detail).
@@ -201,7 +202,7 @@ All persisted types are registered in one place — `lib/hive/hive_adapters.dart
 - `onTap` is injected (wide → `setState`, narrow → `Navigator.push`).
 
 ### macOS window
-- Default window size bumped to 1100×700 (`macos/Runner/MainFlutterWindow.swift`) so two-pane is visible on first launch.
+- Default window size is 390×844 (`macos/Runner/MainFlutterWindow.swift`), a phone-like portrait viewport for quick UI testing; resize past 900px to exercise two-pane.
 - **Entitlements:** `com.apple.security.network.client` added to both `DebugProfile.entitlements` and `Release.entitlements` — required for outgoing HTTP (IGDB / Open Library / CachedNetworkImage) under the App Sandbox.
 
 ### Open questions for future iteration
@@ -228,31 +229,42 @@ All persisted types are registered in one place — `lib/hive/hive_adapters.dart
 
 ## Critical Issues to Address
 
-### Bugs (Verified 2026-09-19)
-- **Missing error handling** - Search network calls are now guarded (2026-09-19), but the remaining async operations still lack try-catch, especially `updateDetailInfoIfNeeded()`
+### Bugs (Verified 2026-11-11)
+- **Missing error handling (partial)** - Search calls (2026-09-19) and `updateDetailInfoIfNeeded()` (2026-11-11) are now guarded. Remaining async paths still lack try-catch: `addOrUpdateItem`/`deleteItemApiId` callers, the `ItemDetail` share flow, and `MosaicData.init()`/`readItems()`.
+- **Detail retry** - `updateDetailInfoIfNeeded()` makes a single attempt per item: it always clears `needsDetailRequest` (even on failure) because `ItemDetail` calls it from `build()`, so keeping the flag set would retry on every rebuild. A real network failure therefore leaves the book without work/edition details until manually re-added. No retry UI yet.
+- **IGDB rate limiter** - `IgdbService.search()` still drops requests made less than 250ms apart (returns an empty list) instead of waiting; same pattern that was fixed in `OpenLibraryService`.
 
 ### Code Quality (Unfixed)
-- **N+1 query problem** in search (`lib/provider/mosaic_data.dart:92`) - Loops through results calling `isApiIdAdded()` individually instead of batching
+- **N+1 query problem** in search (`lib/provider/mosaic_data.dart:96`) - Loops through results calling `isApiIdAdded()` individually instead of batching
 
 ---
 
 ## Testing
 
-**No tests exist** - The entire codebase lacks unit tests, widget tests, and integration tests.
+Tests exist for the database, the Open Library service, and `MosaicData` (added 2026-11-11). Widget tests and integration tests are still missing.
 
 ### Test Framework
-- Use Flutter's built-in `flutter_test` package.
-- Location: `test/` directory mirroring `lib/` structure.
+- Flutter's built-in `flutter_test` package.
+- Location: `test/` mirroring `lib/` structure.
+- Fixtures: `test/fixtures/` holds real Open Library JSON payloads.
+
+### Existing Tests
+| File | Covers |
+|---|---|
+| `test/services/database_test.dart` | Hive write/get/delete round-trip, key stamping, per-category delete, `dispose()` → `init()` after adapter registration, idempotent `dispose()`. |
+| `test/services/open_library_service_test.dart` | `/books` URL + `contributions` parsing, sequential work → edition throttling (waits instead of dropping), `fields`-free detail URLs, network failures returning `null`, `User-Agent` header. |
+| `test/provider/mosaic_data_test.dart` | `isFilteringActive` per `FilterRange`, `getItemsWithStatus` filtering/sorting, `updateDetailInfoIfNeeded` (work + edition fetched, flag cleared, item persisted). |
 
 ### Mocking Strategy
-- **HTTP:** Use `http` package mocking or `mockito` for `IgdbService` and `OpenLibraryService`.
-- **SharedPreferences:** Use `shared_preferences` test utilities or mock `Preferences` directly.
-- **Hive CE:** Call `Hive.init(tempDir)` + `Hive.registerAdapters()` (from `lib/hive/hive_registrar.g.dart`) before opening a box, or abstract `Database` behind a repository interface. Adapters can only be registered **once per isolate**.
+- **HTTP:** `MockClient` from `package:http/testing.dart`, injected via `OpenLibraryService(httpClient: ...)`.
+- **dotenv:** `dotenv.loadFromString(envString: 'OPEN_LIBRARY_USER_AGENT=...')` in `setUpAll` (detail tests do not need the IGDB keys).
+- **SharedPreferences:** `SharedPreferences.setMockInitialValues({})` then `await Preferences.instance.init()`.
+- **Hive CE:** call `Database.instance.init(watcher, hivePath: tempDir.path)` — the `hivePath` parameter uses `Hive.init(path)` instead of `Hive.initFlutter()`, so tests do not need `path_provider`. `Database` is a singleton: `dispose()` it in `setUp`/`tearDown`. Adapters can only be registered **once per isolate**; `init()` guards with `Hive.isAdapterRegistered(0)`.
+- **Services in `MosaicData`:** inject fakes via `MosaicData(igdbService: ..., openLibraryService: ...)`. `OpenLibraryService` methods can also be overridden in a subclass.
 - **Provider Tests:** Use `ChangeNotifierProvider` with `tester.pumpWidget()` to verify `MosaicData` notifies listeners.
 
-### Priority Areas
+### Priority Areas (not yet covered)
 - **`LazyIndexedStack`** - Verify lazy build (only visible index built), cache persistence, and length-change adaptation.
-- **`MosaicData`** - Filter logic (`isFilteringActive`), `getItemsWithStatus` sorting, theme preference syncing.
 - **`IgdbAuthResult`** - Token validity boundary checks (expired vs. valid).
 - **`Item` computed getters** - `name`, `coverBig`, `thumb` with both game and book payloads.
 - **`Preferences`** - Round-trip serialization/deserialization for enums (`ItemOrder`, `AppThemePreference`).
@@ -260,8 +272,9 @@ All persisted types are registered in one place — `lib/hive/hive_adapters.dart
 
 ### Commands
 ```bash
-flutter test             # Run tests
-flutter test test/unit   # Run unit tests only (once created)
+flutter test                       # Run all tests
+flutter test test/services         # Run service tests only
+flutter test test/provider         # Run provider tests only
 ```
 
 ---
@@ -286,7 +299,12 @@ flutter test test/unit   # Run unit tests only (once created)
 
 ### Data Layer
 - Hive CE requires `build_runner` regeneration after model changes (`lib/hive/hive_adapters.dart`).
+- `Database.init(watcher, {hivePath})` opens the `items` box; `hivePath` is for tests (uses `Hive.init` instead of `Hive.initFlutter`). `Database.dispose()` is idempotent and safe before `init()`; `init()` guards adapter registration, so `dispose()` → `init()` works.
 - Preferences uses `SharedPreferences` singleton.
+
+### Database Inspection (debug only)
+- **Hive CE inspector** - `hive_ce` includes a DevTools extension (since 2.13.0). Run `flutter run`, open the DevTools URL and use the `hive_ce` tab. Boxes opened through `Hive.openBox` register automatically; the extension reads `lib/hive/hive_adapters.g.yaml` for field names. It is read-only. Nested objects are reached by clicking the `{...}` cells (a breadcrumb stack opens); horizontal scroll needs shift+wheel or a trackpad swipe (there is no visible scrollbar).
+- `flutter_db_inspector` + `flutter_db_inspector_hive` were evaluated (2026-11-11) and **removed**: its key-value view is a flat `key`/`value`/`type` grid and the value panel shows JSON as text, so it does not replace the built-in drill-down. Do not re-add without a concrete need.
 
 ### Common Commands
 ```bash
@@ -385,15 +403,18 @@ assets:
 ### Current Changes Review
 - **LazyIndexedStack const requirement** - Children MUST be const widgets for proper caching (documented in class dartdoc).
 
-### Uncommitted Cleanup (2026-11-04) — ⚠️ NOT TESTED
+### Verified Changes (2026-11-11) — commit `c206820`
 
-> **None of these changes have been tested at all.** No analyzer run, build, or runtime verification has been performed. The author will test on a later date — treat everything in this section as unverified until then.
+> Verified on 2026-11-11: `flutter analyze` clean, **19 tests pass** (`flutter test`), and `flutter build macos --debug` succeeds. The book detail flow (search → add → open detail → excerpts visible) was confirmed manually; app quit and hot restart were not re-tested.
 
-- **Open Library edition endpoint** - `getEditionDetails()` (`lib/services/open_library_service.dart`) now requests `/books/$olid.json` instead of `/works/$olid.json`.
-- **Open Library `fields` typo** - `exerpts` corrected to `excerpts` in `getWorkDetails()`.
-- **Stream subscription leak** - `Database` (`lib/services/database.dart`) now stores its `itemsBox.watch()` subscription and exposes `dispose()` to cancel it and close the box. `MainApp.dispose()` (`lib/main.dart`) calls it so hot restart and widget tests do not leak the subscription.
-- **Filter helper rename** - `MosaicData.isAnyFilterEnabled()` renamed to `isFilteringActive()` (`lib/provider/mosaic_data.dart`) with a doc comment, and both call sites (`lib/screens/search.dart`, `lib/screens/waterfall_items.dart`) updated. The rename matches the actual meaning (true when at least one category is disabled, i.e. actively filtering). The former "inverted filter logic" bug entry was a false positive — the original logic was correct for the UI intent (filter icon highlights only while filtering); only the name/comment were misleading.
-- **Dependency bump** - `google_fonts` `^8.2.1` → `^9.0.0` in `pubspec.yaml`, with transitive bumps in `pubspec.lock`. No app code changes were required.
+- **Open Library edition endpoint** - `/books/$olid.json` confirmed: returns 200 and parses with `OpenLibraryEdition.fromJson` (publishers, pages, ISBN). The previous `/works/` URL was wrong.
+- **Detail `fields` params removed** - `getWorkDetails()`/`getEditionDetails()` no longer send `fields`. Both detail endpoints ignore it (verified with curl on 2026-11-11), so it had no filtering effect and would silently drop fields if ever honoured. The `exerpts` → `excerpts` fix is retained but is inert for the same reason.
+- **Edition contributions** - `/books` returns `contributions` (`List<String>`), not `contributors`. Added `OpenLibraryEdition.contributions` (Hive index 25; adapter regenerated, old records still readable because the adapter stores a field count) and render it as `"Contributors"` in `Item.itemInfo`.
+- **Edition request no longer dropped** - `OpenLibraryService` now waits for the 250ms interval (`_waitForRateLimit()`) instead of returning `null`. Previously the edition call that follows the work call was frequently discarded.
+- **Hive subscription + re-init** - `Database.dispose()` cancels the watch subscription and closes the box; `init()` guards `Hive.registerAdapters()` with `Hive.isAdapterRegistered(0)`, so `dispose()` → `init()` no longer throws. `init()` accepts `hivePath` so tests bypass `path_provider`.
+- **Detail loading** - `updateDetailInfoIfNeeded()` is wrapped in try-catch, guards null work/edition keys, and no longer fires a redundant `notifyListeners()` after `addOrUpdateItem()`.
+- **Filter helper rename** - `isAnyFilterEnabled()` → `isFilteringActive()`; both call sites updated. The old "inverted filter logic" bug was a false positive — the logic matches the UI intent (filter icon highlights only while filtering).
+- **Dependency bump** - `google_fonts` `^8.2.1` → `^9.0.0` resolves and builds with Flutter 3.47; no app code changes were required. `pubspec.yaml` now declares `sdk: ^3.13.0`, matching the lockfile's Dart ≥3.13 / Flutter ≥3.47 floor.
 
 ### Resolved Issues
 - ✅ **LazyIndexedStack documentation** - Added comprehensive class and member documentation with prominent const requirement warning.
@@ -405,7 +426,7 @@ assets:
 
 ### Widescreen / Two-Pane Mode (2026-07-06) — WIP
 - ✅ **macOS network entitlement** - Added `com.apple.security.network.client` to `DebugProfile.entitlements` and `Release.entitlements` (required for outgoing HTTP under the App Sandbox).
-- ✅ **macOS default window size** - Bumped to 1100×700 (`macos/Runner/MainFlutterWindow.swift`) so two-pane is visible on first launch.
+- ✅ **macOS default window size** - 390×844 (`macos/Runner/MainFlutterWindow.swift`) for a phone-like portrait viewport; resizable for two-pane.
 - ✅ **Two-pane adaptive layout** - `WaterfallItems` is now a `StatefulWidget` with per-tab `_selectedItemId`. At width ≥ 900 it renders master (grid, 380px) + detail (`ItemDetail` embedded) panes. Below 900, the single full-width grid + pushed detail route is unchanged.
 - ✅ **`WaterfallItem` parameterized** - Now accepts `onTap`, `useHero`, `isSelected`. Hero disabled in two-pane mode (avoids duplicate `Hero(tag: item.id)` assertions); selected card renders a blue border.
 - ✅ **`ItemDetail` embedded mode** - New `embedded` flag. When true: no `Hero` on cover; delete closes the dialog without popping the nav stack; body splits into two columns (summary+shortDesc left / cover right, centered buttons, storyInfo left / itemInfo table right, centered delete) when the detail pane width ≥ 700; name hidden from body (AppBar shows it).
@@ -418,18 +439,18 @@ assets:
 - ✅ **Dependency upgrades** - `google_fonts` 6.3.2→8.1.0, `flutter_dotenv` 5.0.2→6.0.1, `flutter_lints` 5.0.0→6.0.0, `isar_community` (+ `_flutter_libs` + `_generator`) 3.3.0→3.3.2.
 - ✅ **Added `build_runner` to `dev_dependencies`** - Was previously missing; `dart run build_runner build` now actually works for regenerating Isar schemas.
 - ✅ **iOS platform pinned to 13.0** - Uncommented `platform :ios, '13.0'` in `ios/Podfile`. Required by `share_plus 13+`. *(Superseded 2026-09-20 — deployment target bumped to 15.0 and SPM enabled; see iOS: SPM & UIScene Migration below.)*
-- ✅ **Dart SDK constraint bumped to `^3.12.0`** - Matches resolved deps (the lock's `sdks` section now records `dart: ">=3.12.0 <4.0.0"`); `share_plus 13.2.0` alone requires Dart ≥3.10.0.
+- ✅ **Dart SDK constraint** - `^3.13.0` (lock records `dart: ">=3.13.0 <4.0.0"`). Bumped from `^3.12.0` on 2026-11-11 to match the resolved deps (`google_fonts 9` requires Dart ≥3.13).
 - ✅ **Lint fixes for `flutter_lints 6.0.0`** - Added `Future<void>` return types to 3 async methods in `MosaicData` (`init`, `addOrUpdateItem`, `deleteItemApiId`) — newly flagged by `strict_top_level_inference`.
 - ✅ **Isar schema regenerated** - `item.g.dart` schema version string bumped from `'3.3.0'` to `'3.3.2'`. Other `.g.dart` files were rewritten identically (no `version` string in those schemas).
 
 ### SDK & Android Toolchain (2026-09-19)
-- ✅ **Flutter SDK** - On **3.47.5** stable (Dart 3.13.4). Project is analyzer-clean and builds for both macOS and Android.
+- ✅ **Flutter SDK** - On **3.47.6** stable (Dart 3.13.5). Project is analyzer-clean and builds for both macOS and Android.
 - ✅ **CachedNetworkImage 4.0.0** - Bumped from 3.4.1. It pulls in `material_ui 1.3.0` and `cupertino_ui 1.1.0` (Flutter's decoupling of Material/Cupertino out of the SDK). The three `CachedNetworkImage` call sites (`lib/widgets/waterfall_item.dart:35`, `lib/widgets/search_tile.dart:28`, `lib/screens/item_detail.dart:288`) needed **no code changes** — `imageUrl`, `memCacheWidth`, `placeholder`, and `errorWidget` are unchanged in v4. A full `material_ui` import migration is deferred.
-- ✅ **Android toolchain aligned with the Flutter 3.47.5 template** - Gradle 8.14→**9.3.1**, AGP 8.12.1→**9.1.0**, Kotlin 2.2.20→**2.4.0** (`android/gradle/wrapper/gradle-wrapper.properties`, `android/settings.gradle.kts`). Required because Flutter launches Gradle with Android Studio's bundled **JDK 25**, and Gradle 8.14 only supports up to Java 24. A fresh `flutter create` on 3.47.5 ships the same versions, so no `flutter config --jdk-dir` workaround is needed.
+- ✅ **Android toolchain aligned with the Flutter 3.47.x template** - Gradle 8.14→**9.3.1**, AGP 8.12.1→**9.1.0**, Kotlin 2.2.20→**2.4.0** (`android/gradle/wrapper/gradle-wrapper.properties`, `android/settings.gradle.kts`). Required because Flutter launches Gradle with Android Studio's bundled **JDK 25**, and Gradle 8.14 only supports up to Java 24. A fresh `flutter create` on 3.47.x ships the same versions, so no `flutter config --jdk-dir` workaround is needed.
 - ✅ **`android/gradle.properties` aligned with the template** - Removed `android.enableJetifier` (AGP 9 dropped Jetifier support) and set `android.builtInKotlin=false` / `android.newDsl=false` to the template defaults.
 - ✅ **macOS deployment target auto-bumped 10.15 → 12.0** - Flutter rewrote `macos/Podfile` and `macos/Runner.xcodeproj/project.pbxproj` on the first 3.47.x build.
-- ⚠️ **`build_runner` still pinned at 2.15.1** - `isar_community_generator` requires `analyzer <11`, while `build_runner 2.16` needs `analyzer ≥13.3`. Unchanged this round; see the Isar note in README.
-- ⚠️ **Isar Swift Package Manager gap** - `flutter build macos` warns that `isar_community_flutter_libs` has no SPM support and that this "will become an error in a future version of Flutter". Isar likewise stays on CocoaPods on iOS (see below).
+- ✅ **`build_runner` / `analyzer` unblocked** - `build_runner 2.16.1` with `analyzer 14.4.0` in the lock (the old `analyzer <11` ceiling came from Isar and is gone; see the Hive CE migration below).
+- ⚠️ **Isar Swift Package Manager gap** - *(Obsolete: Isar was removed in the Hive CE migration below; there are no CocoaPods left on macOS or iOS.)*
 
 ### iOS: SPM & UIScene Migration (2026-09-20)
 Generated by running a build/`pub get` under Flutter 3.47.5, which enables Swift Package Manager for iOS plugins and migrates the app to the UIScene lifecycle. All changes are confined to `ios/`.

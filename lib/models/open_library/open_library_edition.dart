@@ -36,6 +36,7 @@ class OpenLibraryEdition {
   final int? revision;
   final OpenLibraryEditionCreated? created;
   final OpenLibraryEditionCreated? lastModified;
+  final List<String>? contributions;
 
   OpenLibraryEdition({
     this.type,
@@ -63,6 +64,7 @@ class OpenLibraryEdition {
     this.revision,
     this.created,
     this.lastModified,
+    this.contributions,
   });
 
   factory OpenLibraryEdition.fromJson(
@@ -135,6 +137,15 @@ class OpenLibraryEdition {
     lastModified: json["last_modified"] == null
         ? null
         : OpenLibraryEditionCreated.fromJson(json["last_modified"]),
+    contributions: json["contributions"] == null
+        ? []
+        : List<String>.from(
+            (json["contributions"] as List).map((x) {
+              if (x is String) return x;
+              if (x is Map && x["name"] != null) return x["name"].toString();
+              return "";
+            }),
+          ),
   );
 
   Map<String, dynamic> toJson() => {
@@ -175,6 +186,9 @@ class OpenLibraryEdition {
     "revision": revision,
     "created": created?.toJson(),
     "last_modified": lastModified?.toJson(),
+    "contributions": contributions == null
+        ? []
+        : List<dynamic>.from(contributions!.map((x) => x)),
   };
 }
 

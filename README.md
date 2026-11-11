@@ -39,7 +39,7 @@ Mosaic is a leisure management app that lets you catalog and track your games an
 
 ### Prerequisites
 
-- [Flutter SDK 3.47.5+](https://docs.flutter.dev/get-started/install) (Dart ^3.12.0)
+- [Flutter SDK 3.47.6+](https://docs.flutter.dev/get-started/install) (Dart ^3.13.0)
 - [JDK 17+](https://adoptium.net/) (Gradle 9.3.1 supports through JDK 25; Android Studio's bundled JBR works out of the box)
 - IGDB API credentials — [Get them here](https://dev.igdb.com/)
 - Open Library User-Agent — [Policy here](https://openlibrary.org/developers)
@@ -89,11 +89,23 @@ The default window content size is 390×844 so macOS runs in a phone-like portra
 
 ### Android Build Toolchain
 
-Android uses the Flutter 3.47.5 template toolchain — **Gradle 9.3.1, AGP 9.1.0, Kotlin 2.4.0** — which is compatible with Android Studio's bundled JDK (including JDK 25). `android.enableJetifier` is intentionally absent because AGP 9 removed Jetifier support.
+Android uses the Flutter 3.47.x template toolchain — **Gradle 9.3.1, AGP 9.1.0, Kotlin 2.4.0** — which is compatible with Android Studio's bundled JDK (including JDK 25). `android.enableJetifier` is intentionally absent because AGP 9 removed Jetifier support.
 
 ```bash
 flutter build apk --debug
 ```
+
+### Tests
+
+```bash
+flutter test
+```
+
+The suite covers the Hive `Database` lifecycle (`init`/`dispose`, CRUD, re-init), the Open Library detail endpoints (`/books`, `contributions`, throttling, network failures), `MosaicData` filters/sorting/detail loading, and `Item` metadata maps (`storyInfo` excerpts). Fixtures live in `test/fixtures/`. There are no widget or integration tests yet; see `AGENTS.md` for the remaining priority areas.
+
+### Inspecting the local database
+
+In debug builds, Hive CE exposes a DevTools extension. Run the app, open the DevTools URL printed by `flutter run`, and use the **`hive_ce`** tab to browse the `items` box. Nested objects open by clicking the `{…}` cells.
 
 ## Architecture
 

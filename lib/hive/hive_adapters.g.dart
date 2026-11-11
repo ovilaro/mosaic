@@ -840,13 +840,14 @@ class OpenLibraryEditionAdapter extends TypeAdapter<OpenLibraryEdition> {
       revision: (fields[22] as num?)?.toInt(),
       created: fields[23] as OpenLibraryEditionCreated?,
       lastModified: fields[24] as OpenLibraryEditionCreated?,
+      contributions: (fields[25] as List?)?.cast<String>(),
     );
   }
 
   @override
   void write(BinaryWriter writer, OpenLibraryEdition obj) {
     writer
-      ..writeByte(25)
+      ..writeByte(26)
       ..writeByte(0)
       ..write(obj.type)
       ..writeByte(1)
@@ -896,7 +897,9 @@ class OpenLibraryEditionAdapter extends TypeAdapter<OpenLibraryEdition> {
       ..writeByte(23)
       ..write(obj.created)
       ..writeByte(24)
-      ..write(obj.lastModified);
+      ..write(obj.lastModified)
+      ..writeByte(25)
+      ..write(obj.contributions);
   }
 
   @override

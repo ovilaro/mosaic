@@ -1,0 +1,18 @@
+{
+  "key": "/works/OL27448W",
+  "title": "The Lord of the Rings",
+  "description": "An epic high-fantasy novel.",
+  "first_sentence": {
+    "type": "/type/text",
+    "value": "When Mr. Bilbo Baggins of Bag End announced that he would shortly be celebrating his eleventy-first birthday..."
+  },
+  "excerpts": [
+    {
+      "excerpt": "One Ring to rule them all.",
+      "comment": "Opening"
+    }
+  ],
+  "type": {
+    "key": "/type/work"
+  }
+}

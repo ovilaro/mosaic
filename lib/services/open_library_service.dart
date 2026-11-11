@@ -11,23 +11,33 @@ import 'package:mosaic/models/open_library/open_library_work.dart';
 import '../models/item.dart';
 
 class OpenLibraryService {
+  OpenLibraryService({http.Client? httpClient})
+    : _httpClient = httpClient ?? http.Client();
+
   static const Duration _intervalBetweenRequestsInMs = Duration(
     milliseconds: 250,
   );
   static const Duration _requestTimeout = Duration(seconds: 10);
+  final http.Client _httpClient;
   DateTime? _latestRequest;
+
+  /// Waits until at least [_intervalBetweenRequestsInMs] has elapsed since the
+  /// previous request. The previous implementation dropped the request instead,
+  /// which silently skipped back-to-back detail calls (work → edition).
+  Future<void> _waitForRateLimit() async {
+    final latest = _latestRequest;
+    if (latest != null) {
+      final elapsed = DateTime.timestamp().difference(latest);
+      if (elapsed < _intervalBetweenRequestsInMs) {
+        await Future<void>.delayed(_intervalBetweenRequestsInMs - elapsed);
+      }
+    }
+    _latestRequest = DateTime.timestamp();
+  }
 
   Future<List<Item>> search(String str) async {
     List<Item> emptyList = [];
-    if (_latestRequest != null) {
-      if (DateTime.timestamp()
-              .difference(_latestRequest!)
-              .compareTo(_intervalBetweenRequestsInMs) <
-          0) {
-        debugPrint("Ignoring request, interval too short");
-        return emptyList;
-      }
-    }
+    await _waitForRateLimit();
 
     var params = {
       'q': str,
@@ -41,7 +51,6 @@ class OpenLibraryService {
 
     Uri url = Uri.https("openlibrary.org", "/search.json", params);
 
-    _latestRequest = DateTime.timestamp();
     final response = await _get(url, "search");
     if (response == null) return emptyList;
 
@@ -72,21 +81,10 @@ class OpenLibraryService {
   }
 
   Future<OpenLibraryWork?> getWorkDetails(String olid) async {
-    if (_latestRequest != null) {
-      if (DateTime.timestamp()
-              .difference(_latestRequest!)
-              .compareTo(_intervalBetweenRequestsInMs) <
-          0) {
-        debugPrint("Ignoring request, interval too short");
-        return null;
-      }
-    }
+    await _waitForRateLimit();
 
-    var params = {'fields': 'description,excerpts'};
+    Uri url = Uri.https("openlibrary.org", "/works/$olid.json");
 
-    Uri url = Uri.https("openlibrary.org", "/works/$olid.json", params);
-
-    _latestRequest = DateTime.timestamp();
     final response = await _get(url, "work");
     if (response == null) return null;
 
@@ -102,21 +100,10 @@ class OpenLibraryService {
   }
 
   Future<OpenLibraryEdition?> getEditionDetails(String olid) async {
-    if (_latestRequest != null) {
-      if (DateTime.timestamp()
-              .difference(_latestRequest!)
-              .compareTo(_intervalBetweenRequestsInMs) <
-          0) {
-        debugPrint("Ignoring request, interval too short");
-        return null;
-      }
-    }
+    await _waitForRateLimit();
 
-    var params = {'fields': 'contributions'};
+    Uri url = Uri.https("openlibrary.org", "/books/$olid.json");
 
-    Uri url = Uri.https("openlibrary.org", "/books/$olid.json", params);
-
-    _latestRequest = DateTime.timestamp();
     final response = await _get(url, "edition");
     if (response == null) return null;
 
@@ -137,7 +124,9 @@ class OpenLibraryService {
   Future<http.Response?> _get(Uri url, String action) async {
     var headers = {'User-Agent': ApiKeys.openLibraryUserAgent};
     try {
-      return await http.get(url, headers: headers).timeout(_requestTimeout);
+      return await _httpClient
+          .get(url, headers: headers)
+          .timeout(_requestTimeout);
     } on TimeoutException {
       debugPrint(
         "[OpenLibrary] $action request timed out after "

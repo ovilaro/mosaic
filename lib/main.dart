@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:mosaic/api_keys.dart';
@@ -51,9 +53,10 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    // Fire-and-forget: close the Hive box and cancel its watch subscription so
-    // hot restart / widget tests don't leak the stream subscription.
-    Database.instance.dispose();
+    // Fire-and-forget: cancel the Hive watch subscription and close the box.
+    // This matters for widget tests that tear down the tree; a hot restart
+    // recreates the isolate, which already frees these resources.
+    unawaited(Database.instance.dispose());
     super.dispose();
   }
 
