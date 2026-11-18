@@ -135,8 +135,22 @@ lib/
 
 ## Screenshots
 
-<!-- Add screenshots here -->
+### macOS (widescreen)
+
+<img src="docs/screenshots/macos-detail.jpg" alt="Mosaic on macOS: two-pane layout with the grid on the left and the book detail on the right" width="800">
+<img src="docs/screenshots/macos-metadata.jpg" alt="Mosaic on macOS: metadata table in the right pane" width="800">
+
+### iOS / Android
+
+<img src="docs/screenshots/grid.jpg" alt="Not Started grid with the collection's cover art" width="200"> <img src="docs/screenshots/detail.jpg" alt="Book detail with cover art, description and status selector" width="200"> <img src="docs/screenshots/excerpts.jpg" alt="Excerpts and the first sentence of a book" width="200"> <img src="docs/screenshots/metadata.jpg" alt="Metadata table" width="200"> <img src="docs/screenshots/settings.jpg" alt="Settings: theme and navigation label visibility" width="200">
+
+<details>
+<summary>Delivery version (December 2025)</summary>
+
+<img src="docs/screenshots/delivery-not-started.jpg" alt="Delivery version: Not Started tab" width="200"> <img src="docs/screenshots/delivery-in-progress.jpg" alt="Delivery version: In Progress tab" width="200"> <img src="docs/screenshots/delivery-finished.jpg" alt="Delivery version: Finished tab" width="200">
+
+</details>
 
 ## License
 
-All rights reserved.
+Mosaic is released under the [GNU Affero General Public License v3.0](https://www.gnu.org/licenses/agpl-3.0.html). You are free to use, study, share and modify it, but any distributed or network-served derivative must keep the same license and publish its source. See [LICENSE](LICENSE).
