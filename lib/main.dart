@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mosaic/api_keys.dart';
 import 'package:mosaic/provider/mosaic_data.dart';
 import 'package:mosaic/screens/splash.dart';

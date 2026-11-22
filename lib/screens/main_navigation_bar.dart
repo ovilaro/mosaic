@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mosaic/provider/mosaic_data.dart';
 import 'package:mosaic/screens/settings.dart';
 import 'package:mosaic/screens/waterfall_items.dart';

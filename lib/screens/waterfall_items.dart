@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mosaic/models/item.dart';
 import 'package:mosaic/provider/mosaic_data.dart';
 import 'package:mosaic/screens/filters.dart';
@@ -39,8 +39,7 @@ class _WaterfallItemsState extends State<WaterfallItems> {
 
   @override
   Widget build(BuildContext context) {
-    final isTwoPane =
-        MediaQuery.sizeOf(context).width >= _twoPaneBreakpoint;
+    final isTwoPane = MediaQuery.sizeOf(context).width >= _twoPaneBreakpoint;
     return Consumer<MosaicData>(
       builder: (context, mosaicData, child) {
         var items = mosaicData.getItemsWithStatus(_status);
@@ -111,18 +110,12 @@ class _WaterfallItemsState extends State<WaterfallItems> {
     );
   }
 
-  Widget _buildGrid(
-    MosaicData mosaicData,
-    List<Item> items,
-    bool isTwoPane,
-  ) {
+  Widget _buildGrid(MosaicData mosaicData, List<Item> items, bool isTwoPane) {
     return WaterfallFlow.builder(
       controller: widget.scrollController,
       itemCount: items.length,
       gridDelegate: SliverWaterfallFlowDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: MediaQuery.sizeOf(context).width > 600
-            ? 250
-            : 300,
+        maxCrossAxisExtent: MediaQuery.sizeOf(context).width > 600 ? 250 : 300,
       ),
       itemBuilder: (BuildContext context, int index) {
         final item = items[index];
@@ -133,11 +126,11 @@ class _WaterfallItemsState extends State<WaterfallItems> {
           onTap: isTwoPane
               ? () => setState(() => _selectedItemId = item.id)
               : () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => ItemDetail(itemId: item.id),
-                      ),
-                    ),
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => ItemDetail(itemId: item.id),
+                  ),
+                ),
         );
       },
     );
@@ -146,9 +139,7 @@ class _WaterfallItemsState extends State<WaterfallItems> {
   Widget _buildDetailPane() {
     if (_selectedItemId == null) {
       return Scaffold(
-        body: Center(
-          child: Text('Select an item', style: AppStyles.h3),
-        ),
+        body: Center(child: Text('Select an item', style: AppStyles.h3)),
       );
     }
     return ItemDetail(itemId: _selectedItemId!, embedded: true);
@@ -158,9 +149,7 @@ class _WaterfallItemsState extends State<WaterfallItems> {
     return FloatingActionButton(
       onPressed: () => Navigator.push(
         context,
-        MaterialPageRoute(
-          builder: (context) => Search(targetStatus: _status),
-        ),
+        MaterialPageRoute(builder: (context) => Search(targetStatus: _status)),
       ),
       backgroundColor: AppStyles.blue,
       child: const Icon(Icons.add, color: AppStyles.white, size: 30),

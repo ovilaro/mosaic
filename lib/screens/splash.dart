@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mosaic/provider/mosaic_data.dart';
 import 'package:mosaic/screens/main_navigation_bar.dart';
 import 'package:mosaic/services/preferences.dart';

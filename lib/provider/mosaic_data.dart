@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mosaic/models/app_theme_preference.dart';
 import 'package:mosaic/models/item.dart';
 import 'package:mosaic/screens/filters.dart';

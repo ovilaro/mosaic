@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:material_ui/material_ui.dart';
 import 'package:mosaic/api_keys.dart';
 import 'package:mosaic/models/igdb/igdb_auth_result.dart';
 import 'package:mosaic/models/igdb/igdb_game.dart';

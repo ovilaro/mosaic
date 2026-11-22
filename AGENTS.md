@@ -314,6 +314,7 @@ flutter test                        # Run tests
 dart run build_runner build         # Regenerate Hive CE adapters
 dart run build_runner watch         # Auto-regenerate on changes
 ```
+> build_runner 2.17 dropped `--delete-conflicting-outputs` (it is ignored with a warning); the plain command is correct.
 
 ---
 
@@ -414,7 +415,7 @@ assets:
 - **Hive subscription + re-init** - `Database.dispose()` cancels the watch subscription and closes the box; `init()` guards `Hive.registerAdapters()` with `Hive.isAdapterRegistered(0)`, so `dispose()` → `init()` no longer throws. `init()` accepts `hivePath` so tests bypass `path_provider`.
 - **Detail loading** - `updateDetailInfoIfNeeded()` is wrapped in try-catch, guards null work/edition keys, and no longer fires a redundant `notifyListeners()` after `addOrUpdateItem()`.
 - **Filter helper rename** - `isAnyFilterEnabled()` → `isFilteringActive()`; both call sites updated. The old "inverted filter logic" bug was a false positive — the logic matches the UI intent (filter icon highlights only while filtering).
-- **Dependency bump** - `google_fonts` `^8.2.1` → `^9.0.0` resolves and builds with Flutter 3.47; no app code changes were required. `pubspec.yaml` now declares `sdk: ^3.13.0`, matching the lockfile's Dart ≥3.13 / Flutter ≥3.47 floor.
+- **Dependency bump** - `google_fonts` `^8.2.1` → `^9.0.0` resolves and builds with Flutter 3.47; no app code changes were required. `pubspec.yaml` declared `sdk: ^3.13.0`, matching the lockfile's Dart ≥3.13 / Flutter ≥3.47 floor. *(Since superseded: `^3.14.0` on Dart 3.14.0.)*
 
 ### Resolved Issues
 - ✅ **LazyIndexedStack documentation** - Added comprehensive class and member documentation with prominent const requirement warning.
@@ -439,13 +440,27 @@ assets:
 - ✅ **Dependency upgrades** - `google_fonts` 6.3.2→8.1.0, `flutter_dotenv` 5.0.2→6.0.1, `flutter_lints` 5.0.0→6.0.0, `isar_community` (+ `_flutter_libs` + `_generator`) 3.3.0→3.3.2.
 - ✅ **Added `build_runner` to `dev_dependencies`** - Was previously missing; `dart run build_runner build` now actually works for regenerating Isar schemas.
 - ✅ **iOS platform pinned to 13.0** - Uncommented `platform :ios, '13.0'` in `ios/Podfile`. Required by `share_plus 13+`. *(Superseded 2026-09-20 — deployment target bumped to 15.0 and SPM enabled; see iOS: SPM & UIScene Migration below.)*
-- ✅ **Dart SDK constraint** - `^3.13.0` (lock records `dart: ">=3.13.0 <4.0.0"`). Bumped from `^3.12.0` on 2026-11-11 to match the resolved deps (`google_fonts 9` requires Dart ≥3.13).
+- ✅ **Dart SDK constraint** - Was `^3.13.0` (lock recorded `dart: ">=3.13.0 <4.0.0"`). Bumped from `^3.12.0` on 2026-11-11 to match the resolved deps (`google_fonts 9` requires Dart ≥3.13). *(Superseded 2026-11-22 — now `^3.14.0`; see the Flutter 3.50.1 upgrade below.)*
 - ✅ **Lint fixes for `flutter_lints 6.0.0`** - Added `Future<void>` return types to 3 async methods in `MosaicData` (`init`, `addOrUpdateItem`, `deleteItemApiId`) — newly flagged by `strict_top_level_inference`.
 - ✅ **Isar schema regenerated** - `item.g.dart` schema version string bumped from `'3.3.0'` to `'3.3.2'`. Other `.g.dart` files were rewritten identically (no `version` string in those schemas).
 
-### SDK & Android Toolchain (2026-09-19)
-- ✅ **Flutter SDK** - On **3.47.6** stable (Dart 3.13.5). Project is analyzer-clean and builds for both macOS and Android.
-- ✅ **CachedNetworkImage 4.0.0** - Bumped from 3.4.1. It pulls in `material_ui 1.3.0` and `cupertino_ui 1.1.0` (Flutter's decoupling of Material/Cupertino out of the SDK). The three `CachedNetworkImage` call sites (`lib/widgets/waterfall_item.dart:35`, `lib/widgets/search_tile.dart:28`, `lib/screens/item_detail.dart:288`) needed **no code changes** — `imageUrl`, `memCacheWidth`, `placeholder`, and `errorWidget` are unchanged in v4. A full `material_ui` import migration is deferred.
+### Flutter 3.50.1 Upgrade (2026-11-22)
+
+Upgraded from Flutter 3.47.6 to **3.50.1** (Dart 3.14.0). Verified: `flutter analyze` clean, **19 tests pass**, `dart run build_runner build` regenerates byte-identical Hive adapters, and both `flutter build macos --debug` and `flutter build apk --debug` succeed.
+
+- ✅ **Dart SDK constraint `^3.13.0` → `^3.14.0`** - `pubspec.yaml` `environment.sdk` now matches the installed SDK (lockfile records `dart: ">=3.14.0 <4.0.0"`).
+- ✅ **Dependency constraints tightened to the resolved versions** - `flutter pub outdated` reported every direct dependency already at its latest major, so no package *version* changed. Only the lower bounds moved: `cached_network_image ^4.0.7`, `flutter_svg ^2.5.0`, `hive_ce ^2.24.0`, `hive_ce_flutter ^2.6.0`, `path_provider ^2.1.6`, `share_plus ^13.3.1`, `shared_preferences ^2.5.6`, `flutter_dotenv ^6.0.2`, `path ^1.9.1`, `hive_ce_generator ^1.12.1`, `build_runner ^2.17.1`. Already current: `google_fonts 9.0.0`, `http 1.6.0`, `material_symbols_icons 4.2960.0`, `provider 6.1.5+1`, `waterfall_flow 3.1.1`, `flutter_lints 6.0.0`, `flutter_launcher_icons 0.14.4`, `package_rename 1.10.1`.
+- ✅ **`material_ui` is a pinned direct dependency** - Was `material_ui: any`; now `^1.11.1` (the version resolved for 3.50.1). It is first-class now because every file in `lib/` imports it (see the import migration below).
+- ✅ **`flutter/material.dart` → `material_ui/material_ui.dart` migration complete** - All **20** files under `lib/` import `package:material_ui/material_ui.dart`; **zero** files import `package:flutter/material.dart` or `package:flutter/cupertino.dart`. This is the migration that Flutter's Material/Cupertino decoupling required and that was previously deferred under "CachedNetworkImage 4.0.0" below.
+  > **Rule: never mix `package:flutter/material.dart` with `package:material_ui/material_ui.dart` in this project.** The two expose distinct types (`Widget`, `ThemeData`, …) that do not unify, so a stray import produces confusing type errors rather than a missing-import warning.
+- ✅ **Android toolchain aligned with the Flutter 3.50.x template** - Gradle 9.3.1→**9.5.0**, AGP 9.1.0→**9.3.1**, Kotlin 2.4.0→**2.4.20** (`android/gradle/wrapper/gradle-wrapper.properties`, `android/settings.gradle.kts`). A fresh `flutter create` on 3.50.1 ships exactly these versions; no `flutter config --jdk-dir` workaround was needed. `gradle.properties` and `app/build.gradle.kts` needed no changes.
+- ✅ **Platform deployment targets already current** - macOS 12.0 and iOS 15.0 match the Flutter 3.50.1 templates; nothing to bump.
+- ✅ **`build_runner 2.17` / `build 5.0.0` / `hive_ce_generator 1.12.1`** - The `build 4 → 5` major bump was the main risk of this upgrade, but the generator produces **byte-identical** `lib/hive/*.g.dart` / `hive_adapters.g.yaml` / `hive_registrar.g.dart`. Note that `--delete-conflicting-outputs` is **removed and ignored** in build_runner 2.17 (it prints `These options have been removed and were ignored`), so plain `dart run build_runner build` is the correct command.
+- ⚠️ **`material_ui` is coupled to the Flutter SDK release** - `^1.11.1` is correct for 3.50.1. A future `flutter upgrade` may require a different `material_ui` version, so re-resolve it instead of assuming `any` is harmless.
+
+### SDK & Android Toolchain (2026-09-19) — superseded by the 3.50.1 upgrade above
+- ✅ **Flutter SDK** - Was **3.47.6** stable (Dart 3.13.5). Project is analyzer-clean and builds for both macOS and Android.
+- ✅ **CachedNetworkImage 4.0.0** - Bumped from 3.4.1. It pulls in `material_ui 1.3.0` and `cupertino_ui 1.1.0` (Flutter's decoupling of Material/Cupertino out of the SDK). The three `CachedNetworkImage` call sites (`lib/widgets/waterfall_item.dart:35`, `lib/widgets/search_tile.dart:28`, `lib/screens/item_detail.dart:288`) needed **no code changes** — `imageUrl`, `memCacheWidth`, `placeholder`, and `errorWidget` are unchanged in v4. *(The deferred `material_ui` import migration has since been completed; see the 3.50.1 section above.)*
 - ✅ **Android toolchain aligned with the Flutter 3.47.x template** - Gradle 8.14→**9.3.1**, AGP 8.12.1→**9.1.0**, Kotlin 2.2.20→**2.4.0** (`android/gradle/wrapper/gradle-wrapper.properties`, `android/settings.gradle.kts`). Required because Flutter launches Gradle with Android Studio's bundled **JDK 25**, and Gradle 8.14 only supports up to Java 24. A fresh `flutter create` on 3.47.x ships the same versions, so no `flutter config --jdk-dir` workaround is needed.
 - ✅ **`android/gradle.properties` aligned with the template** - Removed `android.enableJetifier` (AGP 9 dropped Jetifier support) and set `android.builtInKotlin=false` / `android.newDsl=false` to the template defaults.
 - ✅ **macOS deployment target auto-bumped 10.15 → 12.0** - Flutter rewrote `macos/Podfile` and `macos/Runner.xcodeproj/project.pbxproj` on the first 3.47.x build.
