@@ -113,6 +113,16 @@ All persisted types are registered in one place — `lib/hive/hive_adapters.dart
 - **IGDB Covers:** Raw URL is protocol-relative (`//...`). Prefixed with `https:` and `thumb` is replaced by `thumb_2x` (list) or `cover_big_2x` (detail).
 - **Open Library Covers:** Constructed from the OLID, using `/b/olid/{olid}-S.jpg` (thumb) or `-L.jpg` (detail) with `?default=false`.
 
+### HTTP request collection (`hurl/`)
+
+The API requests live in `hurl/` as plain-text [hurl](https://hurl.dev) files, which replaced the earlier Bruno collection. Each file mirrors a service method; `hurl/README.md` holds the file→method table, the API notes and troubleshooting.
+
+- **No credentials in the repo:** values are injected from the gitignored `.env`, which the app also reads. `hurl/00-preflight.hurl` fails fast when `.env` is missing or incomplete.
+- **Run one request (from the repo root):** `hurl --secrets-file .env hurl/igdb/games.hurl`
+- **Smoke-test all:** `hurl --test --secrets-file .env hurl/`
+- Use `--secrets-file` rather than `--variables-file`: it redacts the values from `--verbose` output and reports.
+- Pending or unverified work is tracked in `TODO.md`.
+
 ---
 
 ## Widget Catalog
@@ -313,6 +323,8 @@ flutter run                         # Run app
 flutter test                        # Run tests
 dart run build_runner build         # Regenerate Hive CE adapters
 dart run build_runner watch         # Auto-regenerate on changes
+hurl --secrets-file .env hurl/igdb/games.hurl   # Run one API request (see hurl/README.md)
+hurl --test --secrets-file .env hurl/           # Smoke-test every API request
 ```
 > build_runner 2.17 dropped `--delete-conflicting-outputs` (it is ignored with a warning); the plain command is correct.
 
