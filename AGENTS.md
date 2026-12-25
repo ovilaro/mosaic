@@ -378,8 +378,8 @@ assets:
 ### Packages used for build tooling
 - `flutter_launcher_icons` — Generates platform app icons.
 - `package_rename` — Configures Android/iOS bundle identifiers:
-  - Android: `com.vegetals.mosaic`
-  - iOS: `com.vegetals.mosaic`
+  - Android: `app.ovilaro.flutter_mosaic`
+  - iOS: `app.ovilaro.flutter-mosaic`
 
 ---
 

@@ -1,7 +1,7 @@
 name: mosaic
 description: "A new Flutter project."
 publish_to: 'none'
-version: 0.1.0
+version: 0.1.0+1
 
 environment:
   sdk: ^3.14.0
@@ -9,28 +9,28 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  cached_network_image: ^4.0.7
-  flutter_svg: ^2.5.0
+  cached_network_image: ^4.1.2
+  flutter_svg: ^2.5.1
   google_fonts: ^9.0.0
-  http: ^1.6.0
-  hive_ce: ^2.24.0
-  hive_ce_flutter: ^2.6.0
+  http: ^1.7.0
+  hive_ce: ^2.26.5
+  hive_ce_flutter: ^2.6.3
   material_symbols_icons: ^4.2960.0
-  path_provider: ^2.1.6
-  provider: ^6.1.5+1
+  path_provider: ^2.1.7
+  provider: ^6.1.6
   share_plus: ^13.3.1
   shared_preferences: ^2.5.6
   waterfall_flow: ^3.1.1
   flutter_dotenv: ^6.0.2
   path: ^1.9.1
 
-  material_ui: ^1.11.1
+  material_ui: ^1.14.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
-  hive_ce_generator: ^1.12.1
-  build_runner: ^2.17.1
+  hive_ce_generator: ^1.13.1
+  build_runner: ^2.17.2
   flutter_launcher_icons: ^0.14.4
   package_rename: ^1.10.1
 
@@ -45,10 +45,10 @@ flutter:
 package_rename_config:
   android:
     app_name: Mosaic
-    package_name: com.vegetals.mosaic
-    override_old_package: com.example.mosaic
+    package_name: app.ovilaro.flutter_mosaic
+    override_old_package: com.vegetals.mosaic
 
   ios:
     app_name: Mosaic
     bundle_name: com.vegetals
-    package_name: com.vegetals.mosaic
+    package_name: app.ovilaro.flutter-mosaic
