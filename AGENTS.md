@@ -496,3 +496,11 @@ Replaced the abandoned Isar database with Hive CE. Existing Isar data was test-o
 - ✅ **No native dependency** - Removing `isar_community_flutter_libs` eliminated the last CocoaPods-only plugin. CocoaPods integration was then removed on **both macOS and iOS** (`pod deintegrate`, deleted `Podfile`/`Podfile.lock`, stripped the Pods `#include?` lines from the xcconfigs, and removed the Pods workspace references). Both platforms now build on **Swift Package Manager alone**; `flutter build macos --debug` and `flutter build ios --no-codesign` both pass with no CocoaPods step, and the SPM warning is gone.
 - ✅ **Verified** - `flutter analyze` clean; `build_runner` generates; a Hive round-trip test (game + book payloads, nested objects, lists, enums, `isAdded` exclusion) passed; `flutter build macos --debug` and `flutter build apk --debug` succeeded; app launched on an Xperia XZ2 (Android 15) past the splash with no crashes.
 - ⏭️ **Deferred** - Cloud sync (per-user, multi-device) remains unstarted.
+
+---
+
+## Website & Privacy
+
+- `site/` is the static GitHub Pages site (no build step): `site/index.html` is the landing page and `site/privacy/index.html` is the canonical privacy policy.
+- `.github/workflows/pages.yml` deploys `site/` on pushes to `main` touching `site/**` or the workflow. GitHub Pages must be enabled with **Source: GitHub Actions**.
+- Live URLs: <https://ovilaro.github.io/mosaic/> and <https://ovilaro.github.io/mosaic/privacy/>. Use the privacy URL in App Store Connect (App Privacy and TestFlight Test Information).

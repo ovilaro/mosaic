@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Mosaic</title>
+<meta name="description" content="Mosaic is a local-first catalog for your games and books: search IGDB and Open Library, track what you play and read, and keep everything on your device with no account.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Mosaic">
+<meta property="og:description" content="A local-first catalog for your games and books: offline, no account, no tracking.">
+<meta property="og:url" content="https://ovilaro.github.io/mosaic/">
+<meta property="og:image" content="https://ovilaro.github.io/mosaic/screenshots/grid.jpg">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #ffffff;
+    --card: #f5f5f7;
+    --fg: #1c1c1e;
+    --muted: #6c757d;
+    --accent: #3b82f6;
+    --rule: #e5e5ea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #000000;
+      --card: #1c1c1e;
+      --fg: #f2f2f7;
+      --muted: #8f8f8f;
+      --accent: #5b9bf8;
+      --rule: #2c2c2e;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font: 17px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  main { max-width: 56rem; margin: 0 auto; padding: 3.5rem 1.25rem 4rem; }
+  a { color: var(--accent); text-underline-offset: 2px; }
+  .hero {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+    align-items: center;
+  }
+  @media (min-width: 46rem) {
+    .hero { grid-template-columns: 1.15fr .85fr; gap: 4rem; }
+  }
+  .eyebrow {
+    font-size: .8rem;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 .5rem;
+  }
+  h1 { font-size: clamp(2.25rem, 6vw, 3rem); line-height: 1.1; margin: 0 0 .75rem; letter-spacing: -.03em; }
+  .tagline { font-size: 1.35rem; line-height: 1.35; margin: 0 0 1rem; }
+  .lead { color: var(--muted); margin: 0 0 1.5rem; }
+  .cta { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; margin: 0; }
+  .button {
+    display: inline-block;
+    background: var(--accent);
+    color: #ffffff;
+    text-decoration: none;
+    font-weight: 600;
+    padding: .65rem 1.15rem;
+    border-radius: 999px;
+  }
+  .shot { margin: 0; text-align: center; }
+  .shot img {
+    width: min(100%, 260px);
+    height: auto;
+    border-radius: 28px;
+    border: 1px solid var(--rule);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .18);
+  }
+  @media (prefers-color-scheme: dark) {
+    .shot img { box-shadow: 0 24px 60px rgba(0, 0, 0, .55); }
+  }
+  section { margin-top: 4rem; }
+  h2 { font-size: 1.35rem; margin: 0 0 1.25rem; letter-spacing: -.01em; }
+  .features {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  @media (min-width: 40rem) {
+    .features { grid-template-columns: 1fr 1fr; }
+  }
+  .features li {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 1rem 1.25rem;
+  }
+  .features strong { display: block; margin-bottom: .15rem; }
+  .features span { color: var(--muted); font-size: .95rem; }
+  .roadmap { color: var(--muted); margin: 0; }
+  .beta-note { color: var(--muted); font-size: .85rem; margin: .75rem 0 0; }
+  footer {
+    margin-top: 4rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--rule);
+    color: var(--muted);
+    font-size: .9rem;
+  }
+  footer p { margin: 0 0 .5rem; }
+</style>
+</head>
+<body>
+<main>
+  <div class="hero">
+    <div>
+      <p class="eyebrow">Mosaic</p>
+      <h1>Your collection, on your device.</h1>
+      <p class="tagline">A quiet shelf for the games you play and the books you read.</p>
+      <p class="lead">
+        Search IGDB and Open Library, sort what you find into Not Started, In Progress and
+        Finished, and keep everything in a local library that works offline — with no account,
+        no analytics and no tracking.
+      </p>
+      <p class="cta">
+        <a class="button" href="https://github.com/ovilaro/mosaic/releases/latest">Download Android APK</a>
+        <a href="https://github.com/ovilaro/mosaic">Source code</a>
+        <a href="privacy/">Privacy Policy</a>
+      </p>
+      <p class="beta-note">Android 7.0 or later · version 0.1.0 (1) · iOS TestFlight beta in review</p>
+    </div>
+    <figure class="shot">
+      <img src="screenshots/grid.jpg" width="720" height="1440"
+           alt="The Not Started shelf: a masonry grid of game and book covers">
+    </figure>
+  </div>
+
+  <section aria-labelledby="features">
+    <h2 id="features">What it does</h2>
+    <ul class="features">
+      <li>
+        <strong>Local-first</strong>
+        <span>Your collection lives in a database on your device and stays usable in airplane mode.</span>
+      </li>
+      <li>
+        <strong>No account</strong>
+        <span>No sign-up, no analytics, no tracking and no advertising.</span>
+      </li>
+      <li>
+        <strong>Games and books</strong>
+        <span>Search IGDB and Open Library, then add what you find to one of three shelves.</span>
+      </li>
+      <li>
+        <strong>Detail that matters</strong>
+        <span>Covers, descriptions, excerpts and metadata; change status, share an item or delete it.</span>
+      </li>
+      <li>
+        <strong>Filters and sort</strong>
+        <span>Filter by category and sort by date added or modified, both directions.</span>
+      </li>
+      <li>
+        <strong>Themes and accessibility</strong>
+        <span>White, Black or System appearance, with an option to show navigation labels.</span>
+      </li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="next">
+    <h2 id="next">Try it today, and what comes next</h2>
+    <p class="roadmap">
+      Mosaic 0.1.0 is available now as a signed Android APK —
+      <a href="https://github.com/ovilaro/mosaic/releases/latest">download the latest release</a>.
+      An iOS public TestFlight beta is in review, with the App Store release to follow.
+    </p>
+  </section>
+
+  <footer>
+    <p>
+      Mosaic is free software under the
+      <a href="https://www.gnu.org/licenses/agpl-3.0.html">AGPL-3.0</a> ·
+      <a href="https://github.com/ovilaro/mosaic">github.com/ovilaro/mosaic</a>
+    </p>
+    <p>
+      <a href="https://www.igdb.com/">Powered by IGDB</a> · Book data from
+      <a href="https://openlibrary.org/">Open Library</a>
+    </p>
+  </footer>
+</main>
+</body>
+</html>

@@ -2,6 +2,8 @@
 
 Mosaic is a leisure management app that lets you catalog and track your games and books in one place. Search online databases, organize items by progress status, and browse your collection in a waterfall grid — all stored locally on your device with no account required.
 
+Website: [ovilaro.github.io/mosaic](https://ovilaro.github.io/mosaic/) · [Privacy Policy](https://ovilaro.github.io/mosaic/privacy/)
+
 ## Features
 
 - **Search & add** — Find games via IGDB and books via Open Library, then add them to your collection
