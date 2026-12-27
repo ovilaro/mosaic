@@ -12,6 +12,9 @@ val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
+val isReleaseTask = gradle.startParameter.taskNames.any {
+    it.contains("release", ignoreCase = true)
+}
 
 android {
     namespace = "app.ovilaro.flutter_mosaic"
@@ -47,10 +50,14 @@ android {
 
     buildTypes {
         release {
-            signingConfig = if (keystorePropertiesFile.exists()) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
+            if (keystorePropertiesFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            } else if (isReleaseTask) {
+                throw GradleException(
+                    "Missing android/key.properties: release builds must be signed with " +
+                        "the release keystore. Restore android/key.properties and " +
+                        "android/app/upload-keystore.jks, or build a debug variant instead."
+                )
             }
         }
     }

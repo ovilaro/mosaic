@@ -2,7 +2,9 @@
 
 Mosaic is a leisure management app that lets you catalog and track your games and books in one place. Search online databases, organize items by progress status, and browse your collection in a waterfall grid — all stored locally on your device with no account required.
 
-Website: [ovilaro.github.io/mosaic](https://ovilaro.github.io/mosaic/) · [iOS TestFlight beta](https://testflight.apple.com/join/nk2hHvk3) · [Privacy Policy](https://ovilaro.github.io/mosaic/privacy/)
+**Status:** Version 0.1.0 (1) is publicly available — [public iOS TestFlight beta](https://testflight.apple.com/join/nk2hHvk3) (Beta App Review passed, iOS 15+) and a signed [Android APK](https://github.com/ovilaro/mosaic/releases/latest) (Android 7.0+).
+
+Website: [ovilaro.github.io/mosaic](https://ovilaro.github.io/mosaic/) · [public iOS TestFlight beta](https://testflight.apple.com/join/nk2hHvk3) · [Privacy Policy](https://ovilaro.github.io/mosaic/privacy/)
 
 ## Features
 
@@ -41,8 +43,8 @@ Website: [ovilaro.github.io/mosaic](https://ovilaro.github.io/mosaic/) · [iOS T
 
 ### Prerequisites
 
-- [Flutter SDK 3.47.6+](https://docs.flutter.dev/get-started/install) (Dart ^3.13.0)
-- [JDK 17+](https://adoptium.net/) (Gradle 9.3.1 supports through JDK 25; Android Studio's bundled JBR works out of the box)
+- [Flutter SDK 3.50.4+](https://docs.flutter.dev/get-started/install) (Dart ^3.14.0)
+- [JDK 17+](https://adoptium.net/) (Gradle 9.5.0 supports through JDK 25; Android Studio's bundled JBR works out of the box)
 - IGDB API credentials — [Get them here](https://dev.igdb.com/)
 - Open Library User-Agent — [Policy here](https://openlibrary.org/developers)
 
@@ -76,8 +78,9 @@ The generated `lib/hive/hive_adapters.g.yaml` is the schema and is committed.
 
 Migration note: the app previously used Isar Community 3.3.2, whose generator pinned
 Analyzer below 11 and therefore held `build_runner` at 2.15.1. Hive CE's generator
-requires Analyzer 14, so `build_runner 2.16.1` is now in use and the toolchain is
-up to date. Existing Isar data was test-only and is discarded on upgrade.
+requires Analyzer 14; the project currently uses `build_runner 2.17.2`,
+`hive_ce_generator 1.13.1` and `hive_ce 2.26.5`. Existing Isar data was test-only and
+is discarded on upgrade.
 
 ### Running on macOS
 
@@ -91,11 +94,16 @@ The default window content size is 390×844 so macOS runs in a phone-like portra
 
 ### Android Build Toolchain
 
-Android uses the Flutter 3.47.x template toolchain — **Gradle 9.3.1, AGP 9.1.0, Kotlin 2.4.0** — which is compatible with Android Studio's bundled JDK (including JDK 25). `android.enableJetifier` is intentionally absent because AGP 9 removed Jetifier support.
+Android uses the Flutter 3.50.x template toolchain — **Gradle 9.5.0, AGP 9.3.1, Kotlin 2.4.20** — which is compatible with Android Studio's bundled JDK (including JDK 25). `android.enableJetifier` is intentionally absent because AGP 9 removed Jetifier support.
 
 ```bash
 flutter build apk --debug
 ```
+
+### Releasing
+
+- **Android:** `flutter build apk --release` requires `android/key.properties` and the keystore at `android/app/upload-keystore.jks` (both gitignored); release builds fail fast if `key.properties` is missing. Published APKs are attached to GitHub Releases.
+- **iOS:** `ASC_KEY_ID=... ASC_ISSUER_ID=... ./scripts/upload-testflight.sh` builds the IPA, validates it with `altool`, and uploads it to TestFlight. Pass `BUILD_NUMBER=2` to override the build number from `pubspec.yaml`. The API key `.p8` lives at `~/.appstoreconnect/private_keys/AuthKey_<KEY_ID>.p8`.
 
 ### Tests
 

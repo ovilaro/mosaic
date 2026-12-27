@@ -4,6 +4,13 @@ Short, dated, actionable checklist of pending or unverified work. Architecture
 and rationale live in `AGENTS.md`; this file is only the list. Keep it short and
 delete entries when they are done.
 
+## Post-beta follow-ups (not required for the 0.1.0 public TestFlight/APK portfolio release)
+
+- [ ] Move IGDB authentication behind a small proxy before a public App Store release;
+      the current APK/IPA still bundles `IGDB_CLIENT_SECRET` through the `.env` asset.
+- [ ] Add an in-app Privacy Policy link (Settings → Privacy Policy) before submitting to
+      the public App Store (the URL is already on GitHub Pages and in App Store Connect).
+
 ## Pending verification
 
 - [ ] Run `hurl --test --secrets-file .env hurl/` on Windows (PowerShell) and

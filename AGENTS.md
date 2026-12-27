@@ -325,6 +325,8 @@ dart run build_runner build         # Regenerate Hive CE adapters
 dart run build_runner watch         # Auto-regenerate on changes
 hurl --secrets-file .env hurl/igdb/games.hurl   # Run one API request (see hurl/README.md)
 hurl --test --secrets-file .env hurl/           # Smoke-test every API request
+flutter build apk --release          # Signed release APK (needs android/key.properties)
+ASC_KEY_ID=... ASC_ISSUER_ID=... ./scripts/upload-testflight.sh  # Build, validate, upload iOS to TestFlight
 ```
 > build_runner 2.17 dropped `--delete-conflicting-outputs` (it is ignored with a warning); the plain command is correct.
 
@@ -456,6 +458,18 @@ assets:
 - ✅ **Lint fixes for `flutter_lints 6.0.0`** - Added `Future<void>` return types to 3 async methods in `MosaicData` (`init`, `addOrUpdateItem`, `deleteItemApiId`) — newly flagged by `strict_top_level_inference`.
 - ✅ **Isar schema regenerated** - `item.g.dart` schema version string bumped from `'3.3.0'` to `'3.3.2'`. Other `.g.dart` files were rewritten identically (no `version` string in those schemas).
 
+### Flutter 3.50.4 & Release 0.1.0 (2026-12-25)
+
+- ✅ **Flutter 3.50.4 / Dart 3.14.4** - `flutter pub upgrade` within existing constraints; direct lower bounds bumped to `cached_network_image ^4.1.2`, `flutter_svg ^2.5.1`, `http ^1.7.0`, `hive_ce ^2.26.5`, `hive_ce_flutter ^2.6.3`, `path_provider ^2.1.7`, `provider ^6.1.6`, `material_ui ^1.14.0`, `build_runner ^2.17.2`, `hive_ce_generator ^1.13.1`. `flutter analyze` clean, 19 tests pass. Android toolchain already matched the 3.50.4 template (Gradle 9.5.0, AGP 9.3.1, Kotlin 2.4.20); iOS 15.0 / macOS 12.0 unchanged.
+- ✅ **Bundle IDs, team and version** - Version `0.1.0+1`; iOS bundle `app.ovilaro.flutter-mosaic`, Android applicationId/namespace `app.ovilaro.flutter_mosaic` (Android package names cannot contain hyphens), `DEVELOPMENT_TEAM = LQ7S2HXRWD` (automatic signing), `ITSAppUsesNonExemptEncryption = false`. `package_rename_config` updated to match.
+- ✅ **Android release signing** - `android/app/build.gradle.kts` loads gitignored `android/key.properties` and signs release builds with `android/app/upload-keystore.jks` (alias `mosaic`). Missing `key.properties` fails a release build instead of silently using the debug key.
+- ✅ **Release INTERNET permission** - `android/app/src/main/AndroidManifest.xml` now declares `android.permission.INTERNET`; debug/profile manifests had it from the Flutter tool, so release APKs previously could not reach IGDB or Open Library.
+- ✅ **Android release** - Signed APK (55.8 MB, package `app.ovilaro.flutter_mosaic`, version 0.1.0 / 1) attached to GitHub Release `v0.1.0` as `mosaic-0.1.0-build1.apk` with a `.sha256` file. Tag `v0.1.0` points at `de7bed9` (later site commits are not in the release tag).
+- ✅ **iOS TestFlight** - Archive/IPA signed with Apple Distribution for team `LQ7S2HXRWD`; uploaded build 1 (delivery UUID `98e92250-6e22-4a02-91c9-d985e4329ae7`). **Public TestFlight beta review passed** — join at <https://testflight.apple.com/join/nk2hHvk3>.
+- ✅ **Upload automation** - `scripts/upload-testflight.sh` validates and uploads the IPA via `xcrun altool` with an App Store Connect API key (`ASC_KEY_ID`, `ASC_ISSUER_ID`, key at `~/.appstoreconnect/private_keys/AuthKey_<KEY_ID>.p8`); `BUILD_NUMBER` overrides the pubspec build number.
+- ✅ **Website & privacy** - GitHub Pages landing page and privacy policy live at <https://ovilaro.github.io/mosaic/> and <https://ovilaro.github.io/mosaic/privacy/>; privacy URL set in App Store Connect App Privacy and TestFlight Test Information; repo homepage set.
+- ⚠️ **Deferred for portfolio beta** - IGDB client ID/secret are still bundled via the `.env` asset in public APKs/IPAs; move IGDB auth behind a proxy before a public App Store release (see `TODO.md`). No in-app privacy link yet.
+
 ### Flutter 3.50.1 Upgrade (2026-11-22)
 
 Upgraded from Flutter 3.47.6 to **3.50.1** (Dart 3.14.0). Verified: `flutter analyze` clean, **19 tests pass**, `dart run build_runner build` regenerates byte-identical Hive adapters, and both `flutter build macos --debug` and `flutter build apk --debug` succeed.
@@ -468,9 +482,9 @@ Upgraded from Flutter 3.47.6 to **3.50.1** (Dart 3.14.0). Verified: `flutter ana
 - ✅ **Android toolchain aligned with the Flutter 3.50.x template** - Gradle 9.3.1→**9.5.0**, AGP 9.1.0→**9.3.1**, Kotlin 2.4.0→**2.4.20** (`android/gradle/wrapper/gradle-wrapper.properties`, `android/settings.gradle.kts`). A fresh `flutter create` on 3.50.1 ships exactly these versions; no `flutter config --jdk-dir` workaround was needed. `gradle.properties` and `app/build.gradle.kts` needed no changes.
 - ✅ **Platform deployment targets already current** - macOS 12.0 and iOS 15.0 match the Flutter 3.50.1 templates; nothing to bump.
 - ✅ **`build_runner 2.17` / `build 5.0.0` / `hive_ce_generator 1.12.1`** - The `build 4 → 5` major bump was the main risk of this upgrade, but the generator produces **byte-identical** `lib/hive/*.g.dart` / `hive_adapters.g.yaml` / `hive_registrar.g.dart`. Note that `--delete-conflicting-outputs` is **removed and ignored** in build_runner 2.17 (it prints `These options have been removed and were ignored`), so plain `dart run build_runner build` is the correct command.
-- ⚠️ **`material_ui` is coupled to the Flutter SDK release** - `^1.11.1` is correct for 3.50.1. A future `flutter upgrade` may require a different `material_ui` version, so re-resolve it instead of assuming `any` is harmless.
+- ⚠️ **`material_ui` is coupled to the Flutter SDK release** - `^1.11.1` was correct for 3.50.1; now `^1.14.0` on Flutter 3.50.4 (see the 3.50.4 section above). A future `flutter upgrade` may require a different `material_ui` version, so re-resolve it instead of assuming `any` is harmless.
 
-### SDK & Android Toolchain (2026-09-19) — superseded by the 3.50.1 upgrade above
+### SDK & Android Toolchain (2026-09-19) — superseded by later upgrades above
 - ✅ **Flutter SDK** - Was **3.47.6** stable (Dart 3.13.5). Project is analyzer-clean and builds for both macOS and Android.
 - ✅ **CachedNetworkImage 4.0.0** - Bumped from 3.4.1. It pulls in `material_ui 1.3.0` and `cupertino_ui 1.1.0` (Flutter's decoupling of Material/Cupertino out of the SDK). The three `CachedNetworkImage` call sites (`lib/widgets/waterfall_item.dart:35`, `lib/widgets/search_tile.dart:28`, `lib/screens/item_detail.dart:288`) needed **no code changes** — `imageUrl`, `memCacheWidth`, `placeholder`, and `errorWidget` are unchanged in v4. *(The deferred `material_ui` import migration has since been completed; see the 3.50.1 section above.)*
 - ✅ **Android toolchain aligned with the Flutter 3.47.x template** - Gradle 8.14→**9.3.1**, AGP 8.12.1→**9.1.0**, Kotlin 2.2.20→**2.4.0** (`android/gradle/wrapper/gradle-wrapper.properties`, `android/settings.gradle.kts`). Required because Flutter launches Gradle with Android Studio's bundled **JDK 25**, and Gradle 8.14 only supports up to Java 24. A fresh `flutter create` on 3.47.x ships the same versions, so no `flutter config --jdk-dir` workaround is needed.
@@ -503,4 +517,5 @@ Replaced the abandoned Isar database with Hive CE. Existing Isar data was test-o
 
 - `site/` is the static GitHub Pages site (no build step): `site/index.html` is the landing page and `site/privacy/index.html` is the canonical privacy policy.
 - `.github/workflows/pages.yml` deploys `site/` on pushes to `main` touching `site/**` or the workflow. GitHub Pages must be enabled with **Source: GitHub Actions**.
-- Live URLs: <https://ovilaro.github.io/mosaic/> and <https://ovilaro.github.io/mosaic/privacy/>. Use the privacy URL in App Store Connect (App Privacy and TestFlight Test Information).
+- Live URLs: <https://ovilaro.github.io/mosaic/> and <https://ovilaro.github.io/mosaic/privacy/>. The privacy URL is set in App Store Connect (App Privacy and TestFlight Test Information).
+- Public iOS TestFlight beta (Beta App Review passed): <https://testflight.apple.com/join/nk2hHvk3>. Android APK: <https://github.com/ovilaro/mosaic/releases/latest>.

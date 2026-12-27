@@ -50,5 +50,5 @@ package_rename_config:
 
   ios:
     app_name: Mosaic
-    bundle_name: com.vegetals
+    bundle_name: Mosaic
     package_name: app.ovilaro.flutter-mosaic

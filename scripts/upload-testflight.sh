@@ -13,7 +13,12 @@ fi
 
 cd "$(dirname "$0")/.."
 
-flutter build ipa --release --export-method app-store
+BUILD_ARGS=(--release --export-method app-store)
+if [[ -n "${BUILD_NUMBER:-}" ]]; then
+  BUILD_ARGS+=(--build-number "$BUILD_NUMBER")
+fi
+
+flutter build ipa "${BUILD_ARGS[@]}"
 
 IPA=$(ls -t build/ios/ipa/*.ipa | head -1)
 if [[ -z "$IPA" ]]; then
