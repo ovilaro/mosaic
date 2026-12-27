@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Mosaic</title>
-<meta name="description" content="Mosaic is a local-first catalog for your games and books: search IGDB and Open Library, track what you play and read, and keep everything on your device with no account.">
+<meta name="description" content="Mosaic is a local-first catalog for your games and books, now in public TestFlight beta on iOS and available as an Android APK: offline, no account, no tracking.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Mosaic">
-<meta property="og:description" content="A local-first catalog for your games and books: offline, no account, no tracking.">
+<meta property="og:description" content="A local-first catalog for your games and books, now in public TestFlight beta on iOS: offline, no account, no tracking.">
 <meta property="og:url" content="https://ovilaro.github.io/mosaic/">
 <meta property="og:image" content="https://ovilaro.github.io/mosaic/screenshots/grid.jpg">
 <style>
@@ -71,6 +71,12 @@
     padding: .65rem 1.15rem;
     border-radius: 999px;
   }
+  .button.secondary {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: calc(.65rem - 1px) calc(1.15rem - 1px);
+  }
   .shot { margin: 0; text-align: center; }
   .shot img {
     width: min(100%, 260px);
@@ -127,11 +133,12 @@
         no analytics and no tracking.
       </p>
       <p class="cta">
-        <a class="button" href="https://github.com/ovilaro/mosaic/releases/latest">Download Android APK</a>
+        <a class="button" href="https://testflight.apple.com/join/nk2hHvk3">Join the iOS TestFlight beta</a>
+        <a class="button secondary" href="https://github.com/ovilaro/mosaic/releases/latest">Download Android APK</a>
         <a href="https://github.com/ovilaro/mosaic">Source code</a>
         <a href="privacy/">Privacy Policy</a>
       </p>
-      <p class="beta-note">Android 7.0 or later · version 0.1.0 (1) · iOS TestFlight beta in review</p>
+      <p class="beta-note">iOS 15 or later · public TestFlight beta · Android 7.0+ APK · version 0.1.0 (1)</p>
     </div>
     <figure class="shot">
       <img src="screenshots/grid.jpg" width="720" height="1440"
@@ -172,9 +179,10 @@
   <section aria-labelledby="next">
     <h2 id="next">Try it today, and what comes next</h2>
     <p class="roadmap">
-      Mosaic 0.1.0 is available now as a signed Android APK —
-      <a href="https://github.com/ovilaro/mosaic/releases/latest">download the latest release</a>.
-      An iOS public TestFlight beta is in review, with the App Store release to follow.
+      Mosaic 0.1.0 is available now: join the
+      <a href="https://testflight.apple.com/join/nk2hHvk3">public iOS TestFlight beta</a>
+      or <a href="https://github.com/ovilaro/mosaic/releases/latest">download the signed Android APK</a>.
+      The App Store release is next.
     </p>
   </section>
 
